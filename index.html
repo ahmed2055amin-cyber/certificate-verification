@@ -273,12 +273,11 @@
   var result = document.getElementById('result');
   var lastCopyText = '';
   var verifiedId = '';
-  // التعليمات والتنبيه والتواصل: ظاهرة قبل التحقق، وتختفي كلها بعد
-  // نجاح التحقق، وتعود عند بدء تحقق جديد أو إعادة التعيين.
+  // خطوات التعليمات (١–٣) فقط: ظاهرة قبل التحقق، وتختفي بعد نجاحه،
+  // وتعود عند بدء تحقق جديد أو إعادة التعيين. التنبيه والتواصل يبقيان
+  // ظاهرين دائمًا، حتى بعد نجاح التحقق.
   var auxSections = [
-    document.getElementById('steps'),
-    document.getElementById('note'),
-    document.getElementById('contact')
+    document.getElementById('steps')
   ];
   function setAuxVisible(visible) {
     auxSections.forEach(function (el) { if (el) el.hidden = !visible; });
@@ -422,7 +421,7 @@
       'المحاضرة: ' + lectureText(rec) + '\n' +
       'تاريخ المحاضرة: ' + rec.date + '\n' +
       'تاريخ الإصدار: ' + rec.issueDate + '\n' +
-      'الحضور: ' + rec.hours + '\n' +
+      'عدد الساعات: ' + rec.hours + '\n' +
       'المحاضر: ' + rec.lecturer + '\n' +
       'جهة الإصدار: أحمد أمين الشريف — علم النفس وتحليل السلوك التطبيقي ABA';
     verifiedId = id;
@@ -439,7 +438,7 @@
              '<span class="t-en" dir="ltr">' + esc(rec.lectureEn) + '</span></div></div>' +
            '<div class="record-row"><div class="rk">تاريخ المحاضرة</div>' +
              '<div class="rv"><span>' + esc(rec.date) + ' <span class="num-soft">(' + esc(rec.dateNum) + ')</span></span></div></div>' +
-           '<div class="record-row"><div class="rk">الحضور</div>' +
+           '<div class="record-row"><div class="rk">عدد الساعات</div>' +
              '<div class="rv"><span>' + esc(rec.hours) + '</span></div></div>' +
            '<div class="record-row"><div class="rk">المحاضر</div>' +
              '<div class="rv"><span>' + esc(rec.lecturer) + '</span></div></div>' +
@@ -456,8 +455,8 @@
     e.preventDefault();
     verify(input.value);
   });
-  // تعديل الرقم بعد نجاح التحقق يعني بدء تحقق جديد: تعود التعليمات
-  // والتنبيه والتواصل، وتختفي نتيجة الشهادة السابقة.
+  // تعديل الرقم بعد نجاح التحقق يعني بدء تحقق جديد: تعود خطوات
+  // التعليمات، وتختفي نتيجة الشهادة السابقة.
   input.addEventListener('input', function () {
     if (verifiedId && normalize(input.value) !== verifiedId) {
       verifiedId = '';
