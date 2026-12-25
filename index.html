@@ -111,7 +111,26 @@
     display:block;margin:18px auto 0;border:1px solid var(--line);background:#fff;color:var(--teal);
     border-radius:6px;padding:8px 24px;font-weight:600;min-height:44px;
   }
+  .result-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px}
+  .result-actions .copybtn{margin:0}
+  .resetbtn{
+    border:1.5px solid var(--teal);background:var(--teal);color:#fff;border-radius:6px;
+    padding:8px 24px;font-weight:700;min-height:44px;
+  }
   .bad-note{color:var(--muted);font-size:15px;line-height:1.9;margin:16px 2px 0}
+
+  /* ---------- تعليمات التحقق: تظهر قبل التحقق وتختفي بعد نجاحه ---------- */
+  [hidden]{display:none !important}
+  .steps{
+    margin-top:30px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px;
+  }
+  .step .num{
+    width:52px;height:52px;border:2px solid var(--teal2);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    color:var(--teal);font-size:22px;font-weight:700;margin-bottom:14px;
+  }
+  .step h2{margin:0 0 8px;font-size:20px;color:var(--teal);font-weight:700;line-height:1.6}
+  .step p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.95}
 
   /* ---------- تنبيه ---------- */
   .note{
@@ -149,6 +168,9 @@
     .record-row .rk{padding:13px 14px;font-size:14px}
     .record-row .rv{padding:13px 14px}
     .record-row .rv .t-ar{font-size:16px}
+    .steps{grid-template-columns:1fr;gap:24px}
+    .result-actions{flex-direction:column}
+    .result-actions .copybtn,.result-actions .resetbtn{width:100%}
   }
   @media (prefers-reduced-motion:no-preference){
     .result.show{animation:rise .35s ease}
@@ -183,11 +205,29 @@
 
     <section class="result" id="result" role="status" aria-live="polite"></section>
 
-    <div class="note">
+    <section class="steps" id="steps" aria-label="تعليمات التحقق">
+      <div class="step">
+        <div class="num" aria-hidden="true">١</div>
+        <h2>امسح رمز <span dir="ltr">QR</span></h2>
+        <p>الرمز الموجود على الشهادة يحمل رقمها واسم المحاضر، ويفتح هذه الصفحة بالرقم جاهزًا.</p>
+      </div>
+      <div class="step">
+        <div class="num" aria-hidden="true">٢</div>
+        <h2>أو أدخل الرقم يدويًا</h2>
+        <p>اكتب رقم الشهادة كما هو مطبوع عليها تمامًا، ثم اضغط «تحقق الآن».</p>
+      </div>
+      <div class="step">
+        <div class="num" aria-hidden="true">٣</div>
+        <h2>طابق البيانات</h2>
+        <p>قارن الاسم والمحاضرة والتاريخ الظاهرين هنا بما هو مكتوب على الشهادة التي بين يديك.</p>
+      </div>
+    </section>
+
+    <div class="note" id="note">
       <b>تنبيه:</b> هذا سجل شهادات حضور محاضرات وكورسات أحمد أمين الشريف في علم النفس وتحليل السلوك التطبيقي ABA، وهو سجل خاص بالمحاضر وليس جهة حكومية، وشهادة الحضور صادرة من المحاضر وليست اعتمادًا من أي جهة خارجية، ولا تعني اعتماد الساعات من أي جهة اعتماد ما لم تعتمدها جهة رسميًا. الشهادة التي لا يظهر رقمها هنا غير مسجلة في سجل الإصدار.
     </div>
 
-    <section class="contact" aria-labelledby="contact-title">
+    <section class="contact" id="contact" aria-labelledby="contact-title">
       <h2 id="contact-title">للتواصل والاستفسار</h2>
       <p>لأي استفسار عن الشهادة أو التحقق منها، تواصل مع أحمد أمين الشريف:</p>
       <div class="contact-links">
@@ -232,6 +272,27 @@
   var input = document.getElementById('cert');
   var result = document.getElementById('result');
   var lastCopyText = '';
+  var verifiedId = '';
+  // التعليمات والتنبيه والتواصل: ظاهرة قبل التحقق، وتختفي كلها بعد
+  // نجاح التحقق، وتعود عند بدء تحقق جديد أو إعادة التعيين.
+  var auxSections = [
+    document.getElementById('steps'),
+    document.getElementById('note'),
+    document.getElementById('contact')
+  ];
+  function setAuxVisible(visible) {
+    auxSections.forEach(function (el) { if (el) el.hidden = !visible; });
+  }
+  function resetCheck() {
+    verifiedId = '';
+    lastCopyText = '';
+    input.value = '';
+    result.className = 'result';
+    result.innerHTML = '';
+    setAuxVisible(true);
+    input.focus();
+    input.scrollIntoView({ block: 'center' });
+  }
 
   function normalize(raw) {
     var s = String(raw || '');
@@ -263,6 +324,8 @@
     result.innerHTML = html;
     var btn = document.getElementById('copyBtn');
     if (btn) btn.addEventListener('click', copyResult);
+    var resetBtn = document.getElementById('resetBtn');
+    if (resetBtn) resetBtn.addEventListener('click', resetCheck);
   }
 
   function copyResult() {
@@ -324,12 +387,14 @@
   async function verify(raw) {
     var id = normalize(raw);
     if (!id) {
+      verifiedId = ''; setAuxVisible(true);
       show('<div class="banner bad"><span class="mark">!</span><span>أدخل رقم الشهادة أولًا' +
            '<small>الرقم مكتوب على الشهادة بجوار رمز QR.</small></span></div>');
       input.focus();
       return;
     }
     if (!/^RHA-\d{4}-\d{3}[A-Z]$/.test(id)) {
+      verifiedId = ''; setAuxVisible(true);
       show('<div class="banner bad"><span class="mark">✕</span><span>صيغة الرقم غير صحيحة' +
            '<small>تأكد من كتابته كما هو مطبوع على الشهادة.</small></span></div>');
       return;
@@ -342,6 +407,7 @@
     goBtn.disabled = false;
     goBtn.textContent = 'تحقق الآن';
     if (!rec) {
+      verifiedId = ''; setAuxVisible(true);
       lastCopyText = 'نتيجة التحقق: الرقم ' + id + ' غير مسجل في سجل إصدار شهادات حضور محاضرات أحمد أمين الشريف في علم النفس وABA.';
       show('<div class="banner bad"><span class="mark">✕</span><span>شهادة غير مسجلة' +
            '<small>هذا الرقم غير موجود في سجل الإصدار.</small></span></div>' +
@@ -359,6 +425,8 @@
       'الحضور: ' + rec.hours + '\n' +
       'المحاضر: ' + rec.lecturer + '\n' +
       'جهة الإصدار: أحمد أمين الشريف — علم النفس وتحليل السلوك التطبيقي ABA';
+    verifiedId = id;
+    setAuxVisible(false);
     show('<div class="banner ok"><span class="mark">✓</span><span>شهادة صحيحة ومسجلة' +
          '<small>هذا الرقم موجود في سجل إصدار شهادات الحضور.</small></span></div>' +
          metaRow(rec.issueDate, id, '<span class="status-ok">سارية ومسجلة ✓</span>') +
@@ -378,12 +446,25 @@
            '<div class="record-row"><div class="rk">رقم الشهادة</div>' +
              '<div class="rv"><span class="num">' + esc(id) + '</span></div></div>' +
          '</div>' +
-         '<button class="copybtn" id="copyBtn" type="button">نسخ نتيجة التحقق</button>');
+         '<div class="result-actions">' +
+           '<button class="copybtn" id="copyBtn" type="button">نسخ نتيجة التحقق</button>' +
+           '<button class="resetbtn" id="resetBtn" type="button">تحقق من شهادة أخرى</button>' +
+         '</div>');
   }
 
   document.getElementById('form').addEventListener('submit', function (e) {
     e.preventDefault();
     verify(input.value);
+  });
+  // تعديل الرقم بعد نجاح التحقق يعني بدء تحقق جديد: تعود التعليمات
+  // والتنبيه والتواصل، وتختفي نتيجة الشهادة السابقة.
+  input.addEventListener('input', function () {
+    if (verifiedId && normalize(input.value) !== verifiedId) {
+      verifiedId = '';
+      result.className = 'result';
+      result.innerHTML = '';
+      setAuxVisible(true);
+    }
   });
   // فتح الصفحة من رمز QR يحمل رقم الشهادة في الرابط
   try {
